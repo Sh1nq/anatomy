@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ข้อสอบ Topographic Anatomy & Radiographic Anatomy</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    margin: 0;
+    padding: 20px;
+    color: #222;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    overflow: hidden;
+  }
+  header {
+    background: #0f2557;
+    color: #fff;
+    padding: 24px 30px;
+    text-align: center;
+  }
+  header h1 { margin: 0 0 6px; font-size: 1.5em; }
+  header p { margin: 0; opacity: 0.85; font-size: 0.95em; }
+
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 30px;
+    background: #f0f4fa;
+    border-bottom: 1px solid #dde3ec;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .controls .info { font-size: 0.9em; color: #444; }
+  .btn {
+    background: #1e5fbf;
+    color: #fff;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.95em;
+    transition: background 0.2s;
+  }
+  .btn:hover { background: #164a94; }
+  .btn.secondary { background: #888; }
+  .btn.secondary:hover { background: #666; }
+
+  #quiz-form { padding: 10px 30px 30px; }
+
+  .question-block {
+    border: 1px solid #e0e6ee;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 18px 0;
+    background: #fafbfd;
+    transition: box-shadow 0.2s;
+  }
+  .question-block.correct { border-color: #4caf50; background: #f2fbf3; }
+  .question-block.incorrect { border-color: #e53935; background: #fdf3f2; }
+
+  .q-title {
+    font-weight: 600;
+    margin-bottom: 10px;
+    white-space: pre-line;
+    line-height: 1.6;
+  }
+  .q-num { color: #1e5fbf; margin-right: 6px; }
+
+  .options label {
+    display: block;
+    padding: 8px 12px;
+    margin: 4px 0;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid #e2e6ee;
+    background: #fff;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .options label:hover { background: #eef4ff; }
+  .options input { margin-right: 8px; }
+
+  .options label.selected {
+    border-color: #1e5fbf;
+    background: #e8f0fe;
+  }
+  .options label.answer-correct {
+    border-color: #4caf50;
+    background: #e6f7e8;
+    font-weight: 600;
+  }
+  .options label.answer-wrong {
+    border-color: #e53935;
+    background: #fdeceb;
+  }
+
+  .feedback {
+    margin-top: 8px;
+    font-size: 0.9em;
+    font-weight: 600;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct { color: #2e7d32; }
+  .feedback.incorrect { color: #c62828; }
+  .feedback.noanswer { color: #888; }
+
+  .category-title {
+    margin: 30px 0 10px;
+    padding: 10px 16px;
+    background: #1e5fbf;
+    color: #fff;
+    border-radius: 6px;
+    font-size: 1.05em;
+  }
+
+  #result-panel {
+    display: none;
+    position: sticky;
+    top: 10px;
+    padding: 20px 30px;
+    background: #0f2557;
+    color: #fff;
+    text-align: center;
+    font-size: 1.2em;
+    margin: 0 30px 20px;
+    border-radius: 8px;
+  }
+  #result-panel.show { display: block; }
+
+  footer {
+    text-align: center;
+    padding: 16px;
+    color: #fff;
+    font-size: 0.85em;
+    opacity: 0.8;
+  }
+
+  .note-noanswer {
+    font-size: 0.8em;
+    color: #999;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>ข้อสอบ Topographic Anatomy &amp; Radiographic Anatomy</h1>
+    <p>เลือกคำตอบแต่ละข้อ ระบบจะแสดงเฉลยทันทีหลังเลือก และสามารถตรวจคะแนนรวมได้เมื่อทำครบ</p>
+  </header>
+
+  <div class="controls">
+    <div class="info">จำนวนข้อทั้งหมด: <strong>100</strong> ข้อ | ตอบแล้ว: <span id="answered-count">0</span> / 100</div>
+    <div>
+      <button type="button" class="btn secondary" id="reset-btn">เริ่มใหม่</button>
+      <button type="button" class="btn" id="submit-btn">ตรวจคะแนน</button>
+    </div>
+  </div>
+
+  <div id="result-panel"></div>
+
+  <form id="quiz-form"></form>
+</div>
+
+<footer>Anatomy Quiz Generator</footer>
+
+<script>
+const quizData = [
+{"num":1,"question":"ระนาบที่แบ่งร่างกายออกเป็นข้างซ้ายและขวา คือระนาบใด","options":{"ก":"Transverse plane","ข":"Coronal plane","ค":"Sagittal plane","ง":"Frontal plane","จ":"Axial plane"},"answer":"ค"},
+{"num":2,"question":"Sternal angle อยู่ตรงกับระดับใดของกระดูกสันหลัง","options":{"ก":"C4-C5","ข":"T1-T2","ค":"T2-T3","ง":"T3-T4","จ":"T4-T5"},"answer":"จ"},
+{"num":3,"question":"Petrous portion เป็นส่วนของกระดูกใด","options":{"ก":"Frontal bone","ข":"Nasal bone","ค":"Temporal bone","ง":"Maxillary bone","จ":"Occipital bone"},"answer":"ค"},
+{"num":4,"question":"เยื่อหุ้มสมองชั้นใดอยู่ในสุด","options":{"ก":"Scalp","ข":"Pia mater","ค":"Dura mater","ง":"Arachnoid mater","จ":"Aponeurosis"},"answer":"ข"},
+{"num":5,"question":"อวัยวะในข้อใด จัดอยู่ในหูชั้นกลาง","options":{"ก":"Internal auditory canal","ข":"Semicircular canal","ค":"Cochlea","ง":"Vestibule","จ":"Ear ossicle"},"answer":"จ"},
+{"num":6,"question":"Esophagus อยู่ต่อจากส่วนใด","options":{"ก":"Nasopharynx","ข":"Oropharynx","ค":"Laryngopharynx","ง":"Oesopharynx","จ":"Trachea"},"answer":"ข"},
+{"num":7,"question":"หลอดคอ (Trachea) แตกแขนงเป็นหลอดลมใหญ่ข้างซ้ายและขวาในระดับใด","options":{"ก":"Suprasternal notch","ข":"Sternal angle","ค":"Jugular notch","ง":"กึ่งกลาง Body of sternum","จ":"Xiphoid process"},"answer":"ข"},
+{"num":8,"question":"หัวใจห้องใดที่มีกล้ามเนื้อหนาที่สุด","options":{"ก":"Right atrium","ข":"Right ventricle","ค":"Atrial appendage","ง":"Left atrium","จ":"Left ventricle"},"answer":"จ"},
+{"num":9,"question":"ข้อใดไม่ใช่แขนงของหลอดเลือด Aortic arch","options":{"ก":"Right brachiocephalic artery","ข":"Left brachiocephalic artery","ค":"Left subclavian artery","ง":"Left common carotid artery","จ":"Innominate artery"},"answer":"ข"},
+{"num":10,"question":"Common bile duct กับ Main pancreatic duct น้ำน้ำดีและน้ำย่อยอาหาร มาเทเข้าสู่ลำไส้ Duodenum ส่วนใด","options":{"ก":"Duodenal bulb (cap)","ข":"Superior duodenum (1st duodenum)","ค":"Descending duodenum (2nd duodenum)","ง":"Transverse duodenum (3rd duodenum)","จ":"Ascending duodenum (4th duodenum)"},"answer":"ค"},
+{"num":11,"question":"แขนงแรกของเส้นเลือด Abdominal aorta คือ","options":{"ก":"Superior mesenteric artery","ข":"Renal artery","ค":"Common iliac artery","ง":"Celiac trunk","จ":"Inferior mesenteric artery"},"answer":"ง"},
+{"num":12,"question":"เส้นเลือด Superior mesenteric vein กับ Spleenic vein รวมกันและนำเลือดไปเทเข้าสู่เส้นเลือดใด","options":{"ก":"Inferior vena cava","ข":"Portal vein","ค":"Common iliac vein","ง":"Inferior mesenteric vein","จ":"Hepatic vein"},"answer":"ข"},
+{"num":13,"question":"อวัยวะในข้อใดที่ไม่อยู่ใน Pelvic cavity","options":{"ก":"Ureter","ข":"Urethra","ค":"Rectum","ง":"Uterus","จ":"Testis"},"answer":"จ"},
+{"num":14,"question":"Pouch of Douglas หรือ Cul-De-Sac เป็นแอ่งที่อยู่ระหว่าง Uterus กับอวัยวะใด","options":{"ก":"Rectum","ข":"Vagina","ค":"Urethra","ง":"Ovary","จ":"Uterine tube"},"answer":"ก"},
+{"num":15,"question":"ข้อใดไม่พบในบริเวณ Perineum","options":{"ก":"Anus","ข":"Scrotum","ค":"Vulva","ง":"Rectum","จ":"Penis"},"answer":"ง"},
+{"num":16,"question":"Vagina อยู่ระหว่าง Urinary bladder กับอวัยวะใด","options":{"ก":"Uterus","ข":"Rectum","ค":"Vulva","ง":"Uterine tube","จ":"Ovary"},"answer":"ข"},
+{"num":17,"question":"Shoulder joint ประกอบขึ้นโดยส่วน Humeral head กับส่วนใดของกระดูก Scapula","options":{"ก":"Coracoid process","ข":"Glenoid cavity","ค":"Spine of scapula","ง":"Acromion process","จ":"Coronoid process"},"answer":"ข"},
+{"num":18,"question":"ส่วนของ Capitulum of humerus ไปเชื่อมกับส่วนใด เพื่อประกอบเป็น Elbow joint","options":{"ก":"Head of radius","ข":"Olecranon process","ค":"Trochlear notch of ulna","ง":"Styloid process of ulna","จ":"Head of ulna"},"answer":"ก"},
+{"num":19,"question":"Vertebral prominens หมายถึงข้อใด","options":{"ก":"Acromion process","ข":"Spinous process of C7","ค":"Inion","ง":"Spinous process of T1","จ":"Transverse process of C7"},"answer":"ข"},
+{"num":20,"question":"ข้อใดหมายถึงปุ่มนูนด้านหลังมือขณะกำมือ","options":{"ก":"Carpal bone","ข":"Base of metacarpal bone","ค":"Head of metacarpal bone","ง":"Base of proximal phalanx","จ":"Head of proximal phalanges"},"answer":"ค"},
+{"num":21,"question":"ตำแหน่งของ Apex of Heart อยู่ตรงบริเวณใด","options":{"ก":"left Intercostal space ที่ 1","ข":"Left Intercostal space ที่ 3","ค":"left Intercostal space ที่ 5","ง":"left Costal cartilage ที่ 2","จ":"left Costal cartilage ที่ 5"},"answer":"ค"},
+{"num":22,"question":"Head of pancreas อยู่ตรงกับบริเวณใดของช่องท้อง","options":{"ก":"Umbilical region","ข":"Right Hypochondrium region","ค":"Left Hypochondrium region","ง":"Hypogastric region","จ":"Right lumbar region"},"answer":"ก"},
+{"num":23,"question":"Vermiform appendix อยู่ตรงกับบริเวณใดของช่องท้อง","options":{"ก":"Umbilical region","ข":"Right Hypochondrium region","ค":"Right Iliac region","ง":"Hypogastric region","จ":"Right lumbar region"},"answer":"ค"},
+{"num":24,"question":"การถ่ายภาพรังสีทรวงอกท่า PA สามารถใช้ระดับใดของกระดูก Scapula เป็นตัวบอกตำแหน่งของจุดกึ่งกลางรังสี","options":{"ก":"Superior angle","ข":"Spine of scapula","ค":"Acromion process","ง":"Inferior angle","จ":"Vertebral border"},"answer":"ง"},
+{"num":25,"question":"ตำแหน่งของ Bifucation of Common iliac artery คือข้อใด","options":{"ก":"T4-5","ข":"T7-T8","ค":"T11-T12","ง":"L1-L2","จ":"L4-5"},"answer":"จ"},
+{"num":26,"question":"กระดูกข้อมือชิ้นใดที่ articulate กับกระดูก First metacarpal","options":{"ก":"Scaphoid","ข":"Lunate","ค":"Trapezium","ง":"Trapezoid","จ":"Capitate"},"answer":"ค"},
+{"num":27,"question":"Fracture บริเวณ 5th Metacarpal bone ส่วน neck และ shaft มีชื่อเรียกว่า","options":{"ก":"Barton's fx.","ข":"Bennett's fx.","ค":"Jone's fx.","ง":"Colles' fx.","จ":"Boxer's fx."},"answer":"จ"},
+{"num":28,"question":"Fracture บริเวณกระดูก fibula และ tibia ส่วนปลาย ร่วมกับการเคลื่อนของข้อเท้ามีชื่อเรียกว่า","options":{"ก":"Pott's fx.","ข":"Jone's fx.","ค":"Colles' fx.","ง":"Monteggia fx.","จ":"Bennett's fx."},"answer":"ก"},
+{"num":29,"question":"ท่าที่ใช้ดู Intervertebral foramen บริเวณกระดูกสันหลังส่วนอกคือ","options":{"ก":"AP","ข":"Posterior Oblique 45°","ค":"AP open-mouth","ง":"Lateral","จ":"Transthoracic view"},"answer":"ง"},
+{"num":30,"question":"Fracture ในข้อใด เกิดขึ้นบริเวณกระดูก zygomatic ซึ่งทำให้กระดูก zygomatic หลุดออกจากกระดูกที่ไปเชื่อม","options":{"ก":"Tripod fracture","ข":"Le Fort fracture","ค":"Blowout fracture","ง":"Depressed fracture","จ":"Commuted fracture"},"answer":"ก"},
+{"num":31,"question":"ในเด็กเล็กอาจมีการอุดกั้นทางเดินหายใจ จากการโตของ Adenoid gland เป็นต่อมน้ำเหลืองที่อยู่บริเวณใด","options":{"ก":"Laryngopharynx","ข":"Hypopharynx","ค":"Nasopharynx","ง":"Oropharynx","จ":"แทรกกระจายในทุกข้อที่กล่าวมา"},"answer":"ค"},
+{"num":32,"question":"ส่วนของกระดูก Temporal bone ที่มีอวัยวะที่สำคัญในการรับฟังและการทรงตัวของร่างกาย คือ","options":{"ก":"Squamous part","ข":"Zygomatic part","ค":"Tympanic part","ง":"Mastoid part","จ":"Petrous part"},"answer":"จ"},
+{"num":33,"question":"เมื่อสงสัยพยาธิสภาพของทรวงอกบริเวณ lung apex ภาพรังสีทรวงอกท่าใด สามารถแสดงพยาธิสภาพได้ดีที่สุด","options":{"ก":"Lateral","ข":"Lateral decubitus","ค":"PA upright","ง":"Apical lordotic","จ":"AP supine"},"answer":"ง"},
+{"num":34,"question":"โรคในข้อต่อใด เมื่อเกิดพยาธิสภาพในทรวงอกแล้ว ที่ทำให้ภาพรังสีทรวงอกดูขาวทึบกว่าปกติ?","options":{"ก":"Asthma","ข":"Atelectasis","ค":"Emphysema","ง":"Pneumothorax","จ":"Hypoplasia of vascular structure"},"answer":"ข"},
+{"num":35,"question":"เทคนิคการตรวจพิเศษทางรังสีใด ที่เหมาะสำหรับวินิจฉัยดู Vesicoureteral reflux","options":{"ก":"IVP","ข":"RP","ค":"Cystography","ง":"VCUG","จ":"Urethography"},"answer":"ง"},
+{"num":36,"question":"การตรวจ BE (barium enema) ท่านอนคว่ำ Negative contrast media เห็นในส่วนใดของลำไส้ใหญ่","options":{"ก":"Transverse colon/Ascending colon","ข":"Transverse colon/Descending colon","ค":"Transverse colon/Sigmoid colon","ง":"Transverse colon/Rectum","จ":"Ascending colon/Descending colon"},"answer":"จ"},
+{"num":37,"question":"ส่วนใดที่มีน้ำเลี้ยงสมองและไขสันหลัง หล่อเลี้ยงอยู่","options":{"ก":"Dura mater","ข":"Arachnoid mater","ค":"Pia mater","ง":"Subdural space","จ":"Subarachnoid space"},"answer":"จ"},
+{"num":38,"question":"ลักษณะใดของ Epidural Cerebral hemorrhage ที่เด่นชัดแตกต่างไปจาก hemorrhage อื่นๆ","options":{"ก":"Crescent shape","ข":"Biconvex shape","ค":"Ring enhanced","ง":"Hypodensity","จ":"Mid cerebral and Irregular shape"},"answer":"ข"},
+{"num":39,"question":"ส่วนที่เชื่อมระหว่าง 3rd Ventricle กับ 4th Ventricle คือ","options":{"ก":"Foramen of Magendie","ข":"Foramen of Monro","ค":"Aqueduct of sylvius","ง":"Foramen Ovalae","จ":"Sagittal fissure"},"answer":"ค"},
+{"num":40,"question":"Hippocampus volume loss เป็นลักษณะของพยาธิสภาพใด","options":{"ก":"Parkinson's Disease","ข":"Alzheimer's Disease","ค":"Toxoplasmosis","ง":"Cerebritis","จ":"Encephalitis"},"answer":"ข"},
+{"num":41,"question":"Foramen magnum มองเห็นได้ในท่าใด","options":{"ก":"Posteroanterior","ข":"Anteroposterior","ค":"Caldwell's method","ง":"Towne's method","จ":"Water's method"},"answer":"ง"},
+{"num":42,"question":"Zygomatic arch เป็นส่วนที่เกิดจากการเชื่อมกันระหว่างกระดูก Zygomatic กับกระดูก","options":{"ก":"Parietal","ข":"Maxilla","ค":"Mandible","ง":"Temporal","จ":"Sphenoid"},"answer":"ง"},
+{"num":43,"question":"Sella turcica เป็นที่อยู่ของอวัยวะใด","options":{"ก":"Optic nerve","ข":"Internal carotid artery","ค":"Internal jugular vein","ง":"Thalamus","จ":"Pituitary gland"},"answer":"จ"},
+{"num":44,"question":"Angle of mandible มีชื่อเรียกอีกอย่างว่า","options":{"ก":"Gonion","ข":"Inion","ค":"Nasion","ง":"Acanthion","จ":"Glabella"},"answer":"ก"},
+{"num":45,"question":"หลอดเลือดที่ไปเลี้ยงกล้ามเนื้อหัวใจ เป็นแขนงของหลอดเลือดใด","options":{"ก":"Aortic arch","ข":"Thoracic aorta","ค":"Brachiocephalic trunk","ง":"Ascending aorta","จ":"Descending aorta"},"answer":"ง"},
+{"num":46,"question":"Intervertebral foramen ของกระดูกสันหลังส่วนคอ มองเห็นได้จากท่าใด","options":{"ก":"Anteroposterior (AP)","ข":"Oblique 45°","ค":"Oblique 70°","ง":"Lateral","จ":"Posteroanterior (PA)"},"answer":"ค"},
+{"num":47,"question":"การตรวจ Myelogram มีการฉีดสารทึบรังสีเข้าไปในส่วนใด","options":{"ก":"Vertebral foramen","ข":"Intervertebral foramen","ค":"Subarachnoid space","ง":"Subdural space","จ":"Intervertebral disc"},"answer":"ค"},
+{"num":48,"question":"ภาพรังสี Normal KUB ที่มีคุณภาพดี ต้องเห็นเงาของกล้ามเนื้อใดชัดเจนที่สุด","options":{"ก":"Latissimus dorsi","ข":"Pectoralis major","ค":"Psoas","ง":"Rectus abdominis","จ":"Serratus anterior"},"answer":"ค"},
+{"num":49,"question":"เส้นสมมติที่ลากจากใต้ตาถึงรูหูเรียกว่าอะไร","options":{"ก":"Orbitomeatal line","ข":"Infraorbitomeatal line","ค":"Intermeatus line","ง":"Interpupillary line","จ":"Inter auditory line"},"answer":"ข"},
+{"num":50,"question":"ต่อมน้ำลายที่ใหญ่ที่สุดในร่างกาย คือ","options":{"ก":"Maxillary gland","ข":"Thyroid gland","ค":"Parotid gland","ง":"Submaxillary gland","จ":"Submandibular gland"},"answer":"ค"},
+{"num":51,"question":"ในท่า Anatomical position ฝ่ามือจะหันไปทางใด","options":{"ก":"หันไปทางด้านหน้า","ข":"หันไปทางด้านหลัง","ค":"หันออกจากลำตัว","ง":"หันเข้าหาลำตัว","จ":"หันไปทางใดก็ได้"},"answer":"ก"},
+{"num":52,"question":"กระดูกชิ้นใด เป็นกระดูกเท้า","options":{"ก":"Capitate","ข":"Cuboid","ค":"Hamate","ง":"Scaphoid","จ":"Trapezium"},"answer":"ข"},
+{"num":53,"question":"กล่องเสียงอยู่ตรงกับกระดูกสันหลังระดับใด","options":{"ก":"C1-C3","ข":"C3-C6","ค":"C6-T1","ง":"T1-T3","จ":"T3-T6"},"answer":"ข"},
+{"num":54,"question":"ข้อใดเป็นส่วนของลำไส้เล็ก","options":{"ก":"Caecum","ข":"Jejunum","ค":"Hepatic flexure","ง":"Ilium","จ":"Rectum"},"answer":"ข"},
+{"num":55,"question":"หลอดเลือดใดนำเลือดออกจากหัวใจห้องล่างขวา (Right ventricle)","options":{"ก":"Superior vena cava","ข":"Inferior vena cava","ค":"Pulmonary artery","ง":"Pulmonary vein","จ":"Ascending aorta"},"answer":"ค"},
+{"num":56,"question":"ตำแหน่งที่ตั้งปกติของไตอยู่ตรงกับกระดูกสันหลังระดับใด","options":{"ก":"T5-T8","ข":"T8-T11","ค":"T12-L3","ง":"L3-L5","จ":"L5-S1"},"answer":"ค"},
+{"num":57,"question":"Colles' fracture เกี่ยวข้องกับบริเวณส่วนปลายของกระดูกใด","options":{"ก":"Femur","ข":"Fibula","ค":"Humerus","ง":"Radius","จ":"Ulna"},"answer":"ง"},
+{"num":58,"question":"กระดูกใดเป็น cranial bones","options":{"ก":"Lacrimal","ข":"Maxillary","ค":"Palatine","ง":"Sphenoid","จ":"Zygoma"},"answer":"ง"},
+{"num":59,"question":"การถ่ายภาพเอกซเรย์เพื่อดูกระดูกซี่โครงใน Rt. หรือ Lt. Posterior oblique projection ควรให้จุดกึ่งกลางของแสงลงที่ตำแหน่งใด","options":{"ก":"T3","ข":"T4","ค":"T5","ง":"T6","จ":"T7"},"answer":null},
+{"num":60,"question":"ระบบประสาทในขณะที่ยังเป็น Embryonic disc ในวันที่ 18 ส่วนที่อยู่ใน Forebrain คือ","options":{"ก":"Hypophysis","ข":"Olfactory placode","ค":"Optic area","ง":"Lens placode","จ":"Optic chiasma"},"answer":"ค"},
+{"num":61,"question":"Neural plate จะเจริญเติบโตไปเป็น","options":{"ก":"Neural groove","ข":"Neural fold","ค":"Neural cell","ง":"Neural crest","จ":"Neural tube"},"answer":"จ"},
+{"num":62,"question":"Nervous system เจริญเติบโตมาจาก","options":{"ก":"Extoderm","ข":"Ectoderm","ค":"Endoderm","ง":"Mesoderm","จ":"Enterderm"},"answer":"ข"},
+{"num":63,"question":"Sulcus limitans แบ่ง Neural tube ออกเป็น","options":{"ก":"Dorsal กับ Plantar plates","ข":"Sensory กับ Motor","ค":"ส่วนที่ทำหน้าที่ Sensory กับ Co-ordinating ของ Motor","ง":"Alar กับ Basal plates","จ":"Dorsal กับ Caudal plates"},"answer":"ง"},
+{"num":64,"question":"Forebrain เจริญเติบโตไปเป็น","options":{"ก":"Rhombencephalon","ข":"Mesencephalon","ค":"Prosencephalon","ง":"Procencephalon","จ":"Diencephalon"},"answer":"ค"},
+{"num":65,"question":"Optic vesicle เจริญเติบโตอยู่ในส่วน","options":{"ก":"Mesencephalon","ข":"Rhombencephalon","ค":"Presencephalon","ง":"Prosencephalon","จ":"Metencephalon"},"answer":"ง"},
+{"num":66,"question":"ในวันที่ 28 ของการเจริญเติบโตในครรภ์ ระบบประสาทจะมีการงอตัว (Flexure) 2 ตำแหน่ง คือ","options":{"ก":"Cephalic กับ Cervical flexure","ข":"Cervical กับ Thoracic flexure","ค":"Cephalic กับ Caudal flexure","ง":"Cervical กับ Thoracic flexure","จ":"Clavicle กับ Thoracic flexure"},"answer":"ก"},
+{"num":67,"question":"Rhombencephalon อยู่ระหว่าง","options":{"ก":"Mesencephalon กับ Prosencephalon","ข":"Spinal medulla กับ Forebrain","ค":"Midbrain กับ Spinal medulla","ง":"Hindbrain กับ Spinal medulla","จ":"Forebrain กับ Midbrain"},"answer":"ค"},
+{"num":68,"question":"Telencephalic vesicle และ Diencephalon เจริญเติบโตมาจาก","options":{"ก":"Mesencephalon","ข":"Prosencephalon","ค":"Rhombencephalon","ง":"Spinal Medulla","จ":"Metencephalon"},"answer":"ข"},
+{"num":69,"question":"Rhombencephalon เจริญเติบโตไปเป็น","options":{"ก":"Diencephalon กับ Metencephalon","ข":"Telencephalic vesicle กับ Diencephalon","ค":"Mesencephalon กับ Myelencephalon","ง":"Myelencephalon กับ Metencephalon","จ":"Mesencephalon กับ Metencephalon"},"answer":"ง"},
+{"num":70,"question":"Cerebral aqueduct หรือ Aqueduct of Sylvius เจริญเติบโตมาจาก","options":{"ก":"Mesocele","ข":"Metacele","ค":"Myelocele","ง":"Telocele","จ":"Diocele"},"answer":"ก"},
+{"num":71,"question":"Cerebellum และ Pons เจริญเติบโตมาจาก","options":{"ก":"Prosencephalon","ข":"Mesencephalon","ค":"Metencephalon","ง":"Myelencephalon","จ":"Rhombencephalon"},"answer":"ค"},
+{"num":72,"question":"Cervical spinal nerve มีทั้งหมดกี่คู่","options":{"ก":"7 คู่","ข":"12 คู่","ค":"5 คู่","ง":"8 คู่","จ":"10 คู่"},"answer":"ง"},
+{"num":73,"question":"Spinal medulla มีการโป่งออก (Enlargement) 2 บริเวณ คือ","options":{"ก":"Cervical กับ Lumbosacral enlargements","ข":"Cervical กับ Thoracolumbar enlargements","ค":"Cervicothoracic กับ Lumbar enlargements","ง":"Thoracic กับ Lumbar enlargements","จ":"Cervical กับ Sacrococcygeal enlargements"},"answer":"ก"},
+{"num":74,"question":"Foramen of Magendie มีทางเข้าสู่","options":{"ก":"Lateral ventricle","ข":"Third ventricle","ค":"Fourth ventricle","ง":"Central canal","จ":"Cerebral aqueduct"},"answer":"ค"},
+{"num":75,"question":"Aqueduct of Sylvius อยู่ระหว่าง","options":{"ก":"Lateral ventricles ทั้งสอง","ข":"Lateral กับ Third ventricles","ค":"Second กับ Third ventricles","ง":"Fourth ventricle กับ Spinal cord","จ":"Third กับ Fourth ventricles"},"answer":"จ"},
+{"num":76,"question":"ส่วนใดของสมองอยู่ชิดกับ Skull","options":{"ก":"Central canal","ข":"Marginal layer","ค":"Mantle layer","ง":"Ependymal layer","จ":"Basal Layer"},"answer":"ข"},
+{"num":77,"question":"Neuroglial cells of the Central nervous system ประกอบด้วย","options":{"ก":"Microglial cell กับ Astrocyte","ข":"Oligodendrocyte กับ Unipolar cell","ค":"Ependymal cell กับ Schwann cell","ง":"Astrocyte กับ Bipolar cell","จ":"Microglial cell กับ Multipolar cell"},"answer":"ก"},
+{"num":78,"question":"Typical spinal nerve จะปรากฏอยู่ในระดับ","options":{"ก":"Cervical spinal nerve","ข":"Thoracic spinal nerve","ค":"Thoracolumbar nerve","ง":"Lumbar spinal nerve","จ":"Sacral spinal nerve"},"answer":"ข"},
+{"num":79,"question":"Autonomic innervation จะควบคุม","options":{"ก":"Striated กับ Cardiac muscles","ข":"Smooth กับ Striated muscles","ค":"Excretory muscle","ง":"Cardiac กับ Smooth muscles","จ":"Secretory กับ Excretory muscles"},"answer":"ง"},
+{"num":80,"question":"ข้อความใดถูก","options":{"ก":"Autonomic nervous system ประกอบด้วย Sympathetic กับ Parasympathetic system","ข":"Parasympathetic system จะมี ganglion อยู่ไกลกับอวัยวะที่ดูแล","ค":"Sympathetic system อยู่ในระดับ C1-L2","ง":"Parasympathetic system อยู่ในระดับ T1-L2","จ":"Autonomic nervous system ประกอบด้วย Parasympathetic system อย่างเดียว"},"answer":"ก"},
+{"num":81,"question":"Parasympathetic system จะปรากฏอยู่ในส่วน","options":{"ก":"Cranial nerve คู่ที่ 3, 5, 7, 9 และ Sacral nerve คู่ที่ 2, 3 และ 4","ข":"Cranial nerve คู่ที่ 3, 5, 9, 10 และ Sacral nerve คู่ที่ 3, 4 และ 5","ค":"Cranial nerve คู่ที่ 3, 5, 7, 9 และ Sacral nerve คู่ที่ 2, 3 และ 4","ง":"Cranial nerve คู่ที่ 5, 7, 9, 10 และ Sacral nerve คู่ที่ 1, 2 และ 3","จ":"Cranial nerve คู่ที่ 3, 7, 9, 10 และ Sacral nerve คู่ที่ 2, 3 และ 4"},"answer":"จ"},
+{"num":82,"question":"Spinal nerve ที่ออกจาก Spinal cord มีทั้งหมด","options":{"ก":"30 คู่","ข":"31 คู่","ค":"32 คู่","ง":"33 คู่","จ":"12 คู่"},"answer":"ข"},
+{"num":83,"question":"Central pathway for Taste sensation อยู่ที่","options":{"ก":"Cerebrum","ข":"Cerebellum","ค":"Pons","ง":"Medulla oblongata","จ":"Midbrain"},"answer":"ก"},
+{"num":84,"question":"Cerebral cortex ส่วน Parietal lobe ที่ชิดกับ Falx cerebri จะเกี่ยวข้องกับส่วน","options":{"ก":"ศีรษะ","ข":"ลิ้น","ค":"ฝ่าเท้า","ง":"ฝ่ามือ","จ":"ท้อง"},"answer":"ค"},
+{"num":85,"question":"Cutaneous nerves ของมือ ประกอบด้วย","options":{"ก":"Radial กับ Ulnar nerves","ข":"Radial, Median และ Digital nerves","ค":"Ulnar, Median และ Palmar nerves","ง":"Median, Radial และ Ulnar nerves","จ":"Median กับ Palmar nerves"},"answer":"ง"},
+{"num":86,"question":"Olfactory area อยู่ที่บริเวณ","options":{"ก":"ด้านบนของ Nasal cavity ชิดกับ Cribriform plate of ethmoid bone","ข":"Middle concha","ค":"ด้านล่างของ Nasal septum","ง":"Inferior concha","จ":"Vomer"},"answer":"ก"},
+{"num":87,"question":"ข้อความใดถูก","options":{"ก":"Internal carotid artery แยกเป็น Anterior และ Anterior communicating arteries","ข":"Basilar artery แยกเป็น Middle cerebral arteries 2 เส้น","ค":"Vertebral arteries 2 เส้น รวมเป็น Basilar artery 1 เส้น","ง":"Posterior communicating artery ต่อกับ Middle cerebral artery","จ":"Posterior cerebral artery ต่อกับ Middle communicating artery"},"answer":"ค"},
+{"num":88,"question":"Vestibular nerve เลี้ยง","options":{"ก":"Saccule, Utricle และ Semicircular ducts","ข":"Cochlear duct","ค":"Tympanic membrane","ง":"Organ of Hearing","จ":"Organ of Equilibrium"},"answer":"ก"},
+{"num":89,"question":"Parasympathetic system ของ cranial nerve ที่ไปดูแลอวัยวะต่าง ๆ มีดังนี้","options":{"ก":"Ciliary ganglion เกี่ยวกับตา","ข":"Pterygopalatine ganglion เกี่ยวกับ Salivary glands","ค":"Otic ganglion เกี่ยวกับ Palatine gland","ง":"Sympathetic ganglion ควบคุมกล้ามเนื้อทั้งหมด","จ":"Motor ganglion อยู่ที่ Dorsal root"},"answer":"ก"},
+{"num":90,"question":"Occipitoparietal หมายถึง suture ใด","options":{"ก":"Bregma","ข":"Sagittal suture","ค":"Coronal suture","ง":"Lambdoid suture","จ":"Squamosal suture"},"answer":"ง"},
+{"num":91,"question":"คำว่า \"back\" มีความหมายพ้องกับคำใด","options":{"ก":"Posterior","ข":"Anterior","ค":"Interior","ง":"Inferior","จ":"Superior"},"answer":"ก"},
+{"num":92,"question":"คำศัพท์ในข้อใดที่มีความหมายพ้องกัน","options":{"ก":"Caudal - Head ends","ข":"Plantar – Palmar","ค":"Axial – Oblique","ง":"Crown – Sagittal","จ":"Proximal - Inferior"},"answer":"ข"},
+{"num":93,"question":"Skeletal system มีความสัมพันธ์กับระบบใดมากที่สุด","options":{"ก":"Nervous system","ข":"Urinary system","ค":"Lymphatic system","ง":"Circulartory system","จ":"Muscular system"},"answer":"จ"},
+{"num":94,"question":"Hand ประกอบด้วยกระดูกชุดใด","options":{"ก":"Carpal bone + Metacarpal bone","ข":"Carpal bone + Metacarpal bone + Phalanges","ค":"Phalanges + Radius + Ulna","ง":"Matacarpal bone + Phalanges","จ":"Carpal bone + Phalanges"},"answer":"ข"},
+{"num":95,"question":"กระดูกต่อไปนี้จัดอยู่ใน lower extremity ยกเว้นข้อใด","options":{"ก":"Tibia","ข":"Hip bone","ค":"Patella","ง":"Calcaneus","จ":"Sacrum"},"answer":"จ"},
+{"num":96,"question":"Pelvic Girdle ประกอบด้วยกระดูกอะไรบ้าง","options":{"ก":"Ilium + Ischium + Pubic symphysis","ข":"Ileum + Ischium + Pubic symphysis","ค":"Ilium + Ischium + Pubis","ง":"Ilium + Ischium + Pedicle","จ":"Ileum + Ischium + Pubis"},"answer":"ค"},
+{"num":97,"question":"Vertebral prominens พบได้ที่กระดูกใด","options":{"ก":"C6","ข":"L5","ค":"T11","ง":"T12","จ":"C7"},"answer":"จ"},
+{"num":98,"question":"ข้อใดไม่ใช่ข้อความที่เกี่ยวข้องกับ Appendicular skeleton","options":{"ก":"Lower Extremity ประกอบด้วยกระดูก 62 ชิ้น","ข":"Upper Extremity ประกอบด้วยกระดูก 64 ชิ้น","ค":"Tarsal bone สามารถพบได้ที่ Lower Extremity เท่านั้น","ง":"Phalanges สามารถพบได้ที่ Lower Extremity เท่านั้น","จ":"Metacarpal bone สามารถพบได้ที่ Upper Extremity เท่านั้น"},"answer":"ง"},
+{"num":99,"question":"เซลล์หลักที่ทำให้ compact bone คงอยู่ได้คือเซลล์ใด","options":{"ก":"Chrondroblast","ข":"Chondrocyte","ค":"Fibrocartilage","ง":"Osteocyte","จ":"Osteoclast"},"answer":"ง"},
+{"num":100,"question":"การซ่อมแซมกระดูกส่วนที่หักให้ประสานกันเหมือนเดิม เรียกว่าอะไร","options":{"ก":"Bone Scan","ข":"Bone Reconstruction","ค":"Bone Regeneration","ง":"Bone Repairing","จ":"Bone Remodeling"},"answer":"ง"}
+];
+
+const form = document.getElementById('quiz-form');
+const answeredCountEl = document.getElementById('answered-count');
+const resultPanel = document.getElementById('result-panel');
+const userAnswers = {};
+
+function buildQuiz() {
+  form.innerHTML = '';
+  quizData.forEach(q => {
+    const block = document.createElement('div');
+    block.className = 'question-block';
+    block.id = 'qblock-' + q.num;
+
+    const title = document.createElement('div');
+    title.className = 'q-title';
+    title.innerHTML = `<span class="q-num">${q.num}.</span>${escapeHtml(q.question)}`;
+    block.appendChild(title);
+
+    const optsDiv = document.createElement('div');
+    optsDiv.className = 'options';
+
+    Object.keys(q.options).forEach(key => {
+      const label = document.createElement('label');
+      label.setAttribute('data-key', key);
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'q' + q.num;
+      input.value = key;
+      input.addEventListener('change', () => onSelect(q, key, block));
+      label.appendChild(input);
+      label.append(`${key}. ${q.options[key]}`);
+      optsDiv.appendChild(label);
+    });
+
+    block.appendChild(optsDiv);
+
+    const feedback = document.createElement('div');
+    feedback.className = 'feedback';
+    feedback.id = 'feedback-' + q.num;
+    block.appendChild(feedback);
+
+    form.appendChild(block);
+  });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function onSelect(q, key, block) {
+  userAnswers[q.num] = key;
+  updateAnsweredCount();
+
+  const labels = block.querySelectorAll('.options label');
+  labels.forEach(l => {
+    l.classList.remove('selected', 'answer-correct', 'answer-wrong');
+    if (l.getAttribute('data-key') === key) l.classList.add('selected');
+  });
+
+  const feedback = document.getElementById('feedback-' + q.num);
+  feedback.classList.add('show');
+
+  if (q.answer === null) {
+    feedback.className = 'feedback show noanswer';
+    feedback.textContent = 'หมายเหตุ: ข้อนี้ไม่มีเฉลยระบุในต้นฉบับ';
+    block.classList.remove('correct', 'incorrect');
+    return;
+  }
+
+  labels.forEach(l => {
+    const lkey = l.getAttribute('data-key');
+    if (lkey === q.answer) l.classList.add('answer-correct');
+    if (lkey === key && key !== q.answer) l.classList.add('answer-wrong');
+  });
+
+  if (key === q.answer) {
+    feedback.className = 'feedback show correct';
+    feedback.textContent = `✓ ถูกต้อง! เฉลย: ${q.answer}. ${q.options[q.answer]}`;
+    block.classList.add('correct');
+    block.classList.remove('incorrect');
+  } else {
+    feedback.className = 'feedback show incorrect';
+    feedback.textContent = `✗ ไม่ถูกต้อง เฉลยที่ถูกคือ: ${q.answer}. ${q.options[q.answer]}`;
+    block.classList.add('incorrect');
+    block.classList.remove('correct');
+  }
+}
+
+function updateAnsweredCount() {
+  answeredCountEl.textContent = Object.keys(userAnswers).length;
+}
+
+document.getElementById('submit-btn').addEventListener('click', () => {
+  let correct = 0;
+  let scored = 0;
+  quizData.forEach(q => {
+    if (q.answer === null) return;
+    scored++;
+    if (userAnswers[q.num] === q.answer) correct++;
+  });
+  const answeredTotal = Object.keys(userAnswers).length;
+  resultPanel.classList.add('show');
+  resultPanel.innerHTML = `
+    คุณตอบไปแล้ว <strong>${answeredTotal}</strong> / 100 ข้อ<br>
+    คะแนนที่ได้: <strong>${correct}</strong> / ${scored} ข้อ (ไม่รวมข้อ 59 ที่ไม่มีเฉลยในต้นฉบับ)<br>
+    คิดเป็น <strong>${scored ? ((correct/scored)*100).toFixed(2) : 0}%</strong>
+  `;
+  resultPanel.scrollIntoView({behavior:'smooth', block:'start'});
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  if (!confirm('ต้องการเริ่มทำข้อสอบใหม่หรือไม่? คำตอบทั้งหมดจะถูกล้าง')) return;
+  for (const key in userAnswers) delete userAnswers[key];
+  updateAnsweredCount();
+  resultPanel.classList.remove('show');
+  resultPanel.innerHTML = '';
+  buildQuiz();
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+
+buildQuiz();
+</script>
+</body>
+</html>
